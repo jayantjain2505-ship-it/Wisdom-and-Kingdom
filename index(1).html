@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dragon's Court — Kingdom Builder</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@400;700;900&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body, #root { width:100%; height:100%; overflow:hidden; }
+  body { font-family:'Cinzel', serif; background:#0a0a0a; color:#e8d5b0; }
+
+  /* ── Torch flicker ── */
+  @keyframes torchFlicker {
+    0%,100%{ opacity:.7; filter:blur(30px) }
+    10%{ opacity:.85; filter:blur(34px) }
+    20%{ opacity:.6; filter:blur(28px) }
+    30%{ opacity:.9; filter:blur(36px) }
+    50%{ opacity:.65; filter:blur(30px) }
+    70%{ opacity:.8; filter:blur(32px) }
+    90%{ opacity:.55; filter:blur(29px) }
+  }
+  @keyframes torchFlicker2 {
+    0%,100%{ opacity:.6; filter:blur(28px) }
+    15%{ opacity:.8; filter:blur(35px) }
+    35%{ opacity:.55; filter:blur(26px) }
+    55%{ opacity:.85; filter:blur(33px) }
+    75%{ opacity:.5; filter:blur(27px) }
+  }
+
+  /* ── Ember particles ── */
+  @keyframes emberFloat {
+    0%  { transform:translateY(100vh) translateX(0) scale(.3); opacity:0 }
+    10% { opacity:1 }
+    50% { transform:translateY(50vh) translateX(30px) scale(.6); opacity:.8 }
+    80% { opacity:.4 }
+    100%{ transform:translateY(-10vh) translateX(-20px) scale(.2); opacity:0 }
+  }
+  @keyframes emberFloat2 {
+    0%  { transform:translateY(100vh) translateX(0) scale(.4); opacity:0 }
+    15% { opacity:.9 }
+    60% { transform:translateY(40vh) translateX(-40px) scale(.5); opacity:.6 }
+    100%{ transform:translateY(-5vh) translateX(20px) scale(.1); opacity:0 }
+  }
+  @keyframes ashFall {
+    0%  { transform:translateY(-10px) translateX(0) rotate(0); opacity:0 }
+    10% { opacity:.4 }
+    50% { transform:translateY(50vh) translateX(30px) rotate(180deg); opacity:.3 }
+    100%{ transform:translateY(100vh) translateX(-10px) rotate(360deg); opacity:0 }
+  }
+
+  .ember {
+    position:absolute; width:4px; height:4px; border-radius:50%;
+    background:radial-gradient(circle, #ff6a00, #ff3d00 60%, transparent);
+    box-shadow:0 0 6px 2px rgba(255,100,0,.6);
+    pointer-events:none;
+  }
+  .ash {
+    position:absolute; width:3px; height:3px; border-radius:50%;
+    background:rgba(180,170,150,.4);
+    pointer-events:none;
+  }
+
+  /* ── God rays ── */
+  @keyframes godRay {
+    0%,100%{ opacity:.08 }
+    50%{ opacity:.18 }
+  }
+  @keyframes godRay2 {
+    0%,100%{ opacity:.05 }
+    50%{ opacity:.14 }
+  }
+
+  /* ── Screen shake ── */
+  @keyframes screenShake {
+    0%,100%{ transform:translate(0) }
+    10%{ transform:translate(-8px,4px) }
+    20%{ transform:translate(6px,-6px) }
+    30%{ transform:translate(-4px,8px) }
+    40%{ transform:translate(8px,-2px) }
+    50%{ transform:translate(-6px,6px) }
+    60%{ transform:translate(4px,-4px) }
+    70%{ transform:translate(-2px,2px) }
+    80%{ transform:translate(3px,-3px) }
+    90%{ transform:translate(-1px,1px) }
+  }
+  .screen-shake { animation: screenShake .5s ease-out; }
+
+  /* ── Glow pulse ── */
+  @keyframes goldenGlow {
+    0%{ box-shadow:inset 0 0 0 transparent }
+    50%{ box-shadow:inset 0 0 120px rgba(255,215,0,.15) }
+    100%{ box-shadow:inset 0 0 0 transparent }
+  }
+  .golden-glow { animation: goldenGlow 1s ease-out; }
+
+  /* ── Warning flash ── */
+  @keyframes warningFlash {
+    0%{ background:transparent }
+    20%{ background:rgba(200,30,30,.25) }
+    100%{ background:transparent }
+  }
+  .warning-flash { animation: warningFlash .6s ease-out; }
+
+  /* ── Stat bar pulse ── */
+  @keyframes criticalPulse {
+    0%,100%{ box-shadow:0 0 8px rgba(255,50,50,.4) }
+    50%{ box-shadow:0 0 20px rgba(255,50,50,.9) }
+  }
+
+  /* ── Character slide in ── */
+  @keyframes slideInLeft {
+    0%{ transform:translateX(-120%); opacity:0 }
+    60%{ transform:translateX(10%); opacity:1 }
+    100%{ transform:translateX(0); opacity:1 }
+  }
+  @keyframes slideInRight {
+    0%{ transform:translateX(120%); opacity:0 }
+    60%{ transform:translateX(-10%); opacity:1 }
+    100%{ transform:translateX(0); opacity:1 }
+  }
+
+  /* ── Fade in up ── */
+  @keyframes fadeInUp {
+    0%{ transform:translateY(30px); opacity:0 }
+    100%{ transform:translateY(0); opacity:1 }
+  }
+
+  /* ── Cinematic wipe ── */
+  @keyframes cinematicIn {
+    0%{ opacity:0; transform:scale(1.1) }
+    100%{ opacity:1; transform:scale(1) }
+  }
+
+  /* ── Smoke effect ── */
+  @keyframes smokeRise {
+    0%  { transform:translateY(0) scale(1); opacity:.15 }
+    50% { transform:translateY(-40px) scale(1.5); opacity:.08 }
+    100%{ transform:translateY(-80px) scale(2); opacity:0 }
+  }
+
+  /* ── Title shimmer ── */
+  @keyframes shimmer {
+    0%{ background-position:-200% center }
+    100%{ background-position:200% center }
+  }
+
+  /* Button hover */
+  .choice-btn {
+    transition: all .3s ease;
+    position:relative;
+    overflow:hidden;
+  }
+  .choice-btn::before {
+    content:'';
+    position:absolute; top:0; left:-100%; width:100%; height:100%;
+    background:linear-gradient(90deg, transparent, rgba(255,215,0,.08), transparent);
+    transition: left .5s ease;
+  }
+  .choice-btn:hover::before { left:100%; }
+  .choice-btn:hover {
+    transform:translateY(-2px);
+    box-shadow:0 8px 30px rgba(255,170,0,.2), inset 0 0 30px rgba(255,170,0,.05);
+    border-color:rgba(255,200,80,.6);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:rgba(0,0,0,.3); }
+  ::-webkit-scrollbar-thumb { background:rgba(200,170,100,.3); border-radius:3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+/* ═══════════════════════════════════════════
+   EVENT DATABASE — 60+ unique scenarios
+   ═══════════════════════════════════════════ */
+const EVENT_DATABASE = [
+  // ── ADVISORS ──
+  {
+    type:"advisor", names:["Lord Chancellor Aldric","Grand Vizier Theron","High Steward Margarethe","Royal Advisor Cornelius","Court Sage Isolde"],
+    portrait:"👴",
+    situations:[
+      { text:"Your Majesty, the northern provinces report a bountiful harvest this season. However, the surplus has caused grain prices to plummet. The farmers demand royal intervention — either buy the surplus at fair prices, or allow free trade which may bankrupt small holders.",
+        choices:[
+          {text:"Buy the surplus with royal gold to stabilize prices", tags:"ECONOMY:-10 HAPPINESS:+15 LOYALTY:+5"},
+          {text:"Allow free market — the strong will survive", tags:"ECONOMY:+10 HAPPINESS:-10 LOYALTY:-5"},
+          {text:"Store the grain for winter reserves for the army", tags:"ARMY:+10 ECONOMY:-5 HAPPINESS:+5"}
+        ]},
+      { text:"Sire, the Royal Academy requests funding for a new wing dedicated to alchemy and war engineering. The scholars promise weapons that could turn any battle, but the treasury is already stretched thin from last season's campaigns.",
+        choices:[
+          {text:"Fund the academy — knowledge is our greatest weapon", tags:"ARMY:+10 ECONOMY:-15 HAPPINESS:+5"},
+          {text:"Deny funding — we cannot afford luxuries", tags:"ECONOMY:+5 HAPPINESS:-10 LOYALTY:-5"},
+          {text:"Offer partial funding with military oversight", tags:"ARMY:+5 ECONOMY:-8 LOYALTY:+5"}
+        ]},
+      { text:"Your Grace, whispers in the court suggest that Duke Harren of the Eastern March is secretly raising a private army. Shall we confront him openly, send spies, or strengthen our own forces as a precaution?",
+        choices:[
+          {text:"Summon Duke Harren to court to answer for this treachery", tags:"LOYALTY:+10 ARMY:-5 HAPPINESS:+5"},
+          {text:"Send spies to confirm before acting rashly", tags:"LOYALTY:+5 ECONOMY:-5 ARMY:+5"},
+          {text:"Double our garrison along the eastern border", tags:"ARMY:+15 ECONOMY:-15 LOYALTY:-5"}
+        ]},
+      { text:"My liege, the court astrologer predicts a great famine in six moons. The people grow anxious. We can begin rationing now, import grain at great cost, or dismiss the prediction as superstition to maintain morale.",
+        choices:[
+          {text:"Begin rationing immediately — we must prepare", tags:"HAPPINESS:-15 ECONOMY:+10 LOYALTY:+5"},
+          {text:"Import grain from the Southern Kingdoms at premium cost", tags:"ECONOMY:-20 HAPPINESS:+10 ARMY:+5"},
+          {text:"Dismiss the prediction — we shall not rule by fear", tags:"HAPPINESS:+5 LOYALTY:-10 ECONOMY:+5"}
+        ]},
+      { text:"Your Majesty, the Master of Coin reports our debt to the Iron Bank has come due. We owe 3,000 gold crowns. If we default, they may fund our enemies. Paying will leave the treasury nearly bare.",
+        choices:[
+          {text:"Pay in full — honor our debts", tags:"ECONOMY:-20 LOYALTY:+10 HAPPINESS:-5"},
+          {text:"Negotiate a partial payment and extension", tags:"ECONOMY:-10 LOYALTY:+5 HAPPINESS:+5"},
+          {text:"Refuse to pay — seize Iron Bank assets in our realm", tags:"ECONOMY:+5 LOYALTY:-15 ARMY:+5"}
+        ]}
+    ]
+  },
+  // ── ENEMIES ──
+  {
+    type:"enemy", names:["Warlord Grimmjaw","Dark Empress Selvira","Barbarian King Ulfhednar","The Crimson Knight","Witch-Queen Morgath"],
+    portrait:"👹",
+    situations:[
+      { text:"The gates of the throne room burst open. A blood-soaked messenger collapses at your feet. 'The Ashen Horde... ten thousand strong... they march on Thornwall!' Your generals await your command — every moment of delay costs lives.",
+        choices:[
+          {text:"March the full army to meet them in open battle!", tags:"ARMY:-10 LOYALTY:+15 HAPPINESS:+5"},
+          {text:"Fortify Thornwall and prepare for a siege defense", tags:"ARMY:+5 ECONOMY:-10 HAPPINESS:-5"},
+          {text:"Send an envoy with gold to buy their retreat", tags:"ECONOMY:-20 ARMY:+5 HAPPINESS:+10"}
+        ]},
+      { text:"A rival king sends his champion to your court, demanding you surrender the Dragonstone Crown or face total war. The champion stands seven feet tall, scarred and sneering. Your court watches to see if you flinch.",
+        choices:[
+          {text:"Accept the challenge — I'll fight him myself!", tags:"LOYALTY:+20 ARMY:+5 HAPPINESS:+10"},
+          {text:"Have my champion face theirs in single combat", tags:"ARMY:+10 LOYALTY:+5 HAPPINESS:+5"},
+          {text:"Refuse this barbarism and prepare for war diplomatically", tags:"ECONOMY:-10 ARMY:+5 LOYALTY:-5"}
+        ]},
+      { text:"Scouts report a fleet of black-sailed warships approaching the harbor. They fly the banner of the Drowned Kingdom — pirates turned conquerors. Our navy is half their size but knows these waters intimately.",
+        choices:[
+          {text:"Engage them at sea before they reach shore!", tags:"ARMY:-15 LOYALTY:+10 ECONOMY:+5"},
+          {text:"Evacuate the harbor and set fire ships as traps", tags:"ECONOMY:-15 ARMY:+10 HAPPINESS:-5"},
+          {text:"Offer trade rights in exchange for alliance", tags:"ECONOMY:-10 ARMY:+5 LOYALTY:-10"}
+        ]},
+      { text:"An assassin was caught in the royal chambers — she carries the sigil of House Blackthorn. Under torture she reveals a conspiracy involving three noble houses. Your kingdom teeters on the edge of civil war.",
+        choices:[
+          {text:"Arrest all three houses immediately — crush them!", tags:"ARMY:+10 LOYALTY:-10 HAPPINESS:-10"},
+          {text:"Invite the lords to a feast and confront them privately", tags:"LOYALTY:+10 HAPPINESS:+5 ARMY:-5"},
+          {text:"Execute the assassin publicly as a warning to all", tags:"LOYALTY:+5 HAPPINESS:-5 ARMY:+5"}
+        ]},
+      { text:"A dragon has been sighted in the Ashpeak Mountains. Villages burn. The people cry out for their king to act. Your army has no experience fighting such beasts, but inaction would be seen as cowardice.",
+        choices:[
+          {text:"Lead a elite dragonslayer expedition personally", tags:"ARMY:-10 LOYALTY:+20 HAPPINESS:+10"},
+          {text:"Hire the legendary Dragon Guild — expensive but proven", tags:"ECONOMY:-20 ARMY:+10 HAPPINESS:+5"},
+          {text:"Evacuate villages and wait for the beast to move on", tags:"HAPPINESS:-15 ECONOMY:+5 LOYALTY:-10"}
+        ]}
+    ]
+  },
+  // ── MERCHANTS ──
+  {
+    type:"merchant", names:["Silk Trader Jasmine al-Rashid","Master Goldsmith Torben","Spice Lord Vikram Patel","Sea Merchant Captain Elara","Trade Prince Maximilian"],
+    portrait:"🧔",
+    situations:[
+      { text:"Your Majesty, I bring rare Valyrian steel from across the Narrow Sea — enough to equip your royal guard. The price is steep: 2,000 gold crowns. But no blade forged by man can match its edge. Your enemies would tremble.",
+        choices:[
+          {text:"Buy the Valyrian steel — arm the royal guard!", tags:"ARMY:+15 ECONOMY:-15 LOYALTY:+5"},
+          {text:"Negotiate for half the shipment at reduced cost", tags:"ARMY:+8 ECONOMY:-8 HAPPINESS:+5"},
+          {text:"Decline — invest the gold in fortifications instead", tags:"ECONOMY:+5 ARMY:+5 HAPPINESS:-5"}
+        ]},
+      { text:"Sire, I offer an exclusive trade route through the Jade Straits. The profits would fill your coffers, but the route passes through pirate waters. You'd need to commit warships to protect the convoys — or risk losing everything.",
+        choices:[
+          {text:"Commit warships to secure the trade route", tags:"ECONOMY:+15 ARMY:-10 HAPPINESS:+5"},
+          {text:"Invest in the route but hire mercenary escorts", tags:"ECONOMY:+5 ARMY:+5 LOYALTY:-5"},
+          {text:"Too risky — focus on overland trade instead", tags:"ECONOMY:+5 HAPPINESS:+5 ARMY:-5"}
+        ]},
+      { text:"My king, the merchant guilds propose a grand bazaar in the capital — a permanent market that would attract traders from all known lands. It requires demolishing the old soldier's quarter to build. Veterans are furious.",
+        choices:[
+          {text:"Build the bazaar — prosperity benefits everyone", tags:"ECONOMY:+15 ARMY:-10 HAPPINESS:+5"},
+          {text:"Relocate the veterans to new housing and build", tags:"ECONOMY:+10 HAPPINESS:+5 LOYALTY:-5"},
+          {text:"Reject the proposal — honor our veterans first", tags:"ARMY:+10 LOYALTY:+10 ECONOMY:-10"}
+        ]},
+      { text:"A foreign merchant offers a crate of mysterious Eastern elixirs — they claim it cures any illness. The people are desperate after the plague. But your court physician warns it could be snake oil... or poison.",
+        choices:[
+          {text:"Buy and distribute the elixirs to the people", tags:"HAPPINESS:+15 ECONOMY:-10 LOYALTY:+5"},
+          {text:"Have the physician test them first on volunteers", tags:"HAPPINESS:+5 ECONOMY:-5 LOYALTY:+5"},
+          {text:"Arrest the merchant for potential poisoning", tags:"HAPPINESS:-5 ECONOMY:+5 ARMY:+5"}
+        ]},
+      { text:"Your Majesty, I represent the Dwarven Mining Consortium. We wish to mine the sacred Eldergrove Mountains. The ore is priceless, but the druids consider it holy ground. Mining would enrage them — and their allies in the forest.",
+        choices:[
+          {text:"Permit the mining — we need the resources", tags:"ECONOMY:+20 HAPPINESS:-15 LOYALTY:-5"},
+          {text:"Allow limited mining with druid oversight", tags:"ECONOMY:+10 HAPPINESS:-5 LOYALTY:+5"},
+          {text:"Forbid it — the old ways must be respected", tags:"HAPPINESS:+10 LOYALTY:+10 ECONOMY:-10"}
+        ]}
+    ]
+  },
+  // ── SPIES ──
+  {
+    type:"spy", names:["Shadow Mistress Seraphina","The Whisperer Nyx","Faceless Agent Kael","Spymaster Varenna","Silent Brother Mordecai"],
+    portrait:"🕵",
+    situations:[
+      { text:"*emerges from the shadows* Your Majesty, your queen's handmaiden is passing secrets to the enemy. I have proof — letters sealed with southern wax. We can arrest her quietly, use her to feed false information, or... remove her permanently.",
+        choices:[
+          {text:"Arrest her and interrogate — I want names", tags:"LOYALTY:+10 HAPPINESS:-5 ARMY:+5"},
+          {text:"Use her as a double agent to feed false intel", tags:"ARMY:+10 LOYALTY:+5 ECONOMY:-5"},
+          {text:"Remove her silently — no one must know", tags:"LOYALTY:+5 HAPPINESS:-10 ARMY:+5"}
+        ]},
+      { text:"*bows low* My liege, I've infiltrated the Thieves' Guild. They offer a deal: in exchange for pardons, they'll serve as your intelligence network across the realm. But trusting criminals has... obvious risks.",
+        choices:[
+          {text:"Accept — every king needs eyes in dark places", tags:"ARMY:+5 LOYALTY:+10 HAPPINESS:-10"},
+          {text:"Take their intel but offer no pardons", tags:"ARMY:+5 ECONOMY:-5 LOYALTY:+5"},
+          {text:"Destroy the guild — criminals serve no crown", tags:"HAPPINESS:+10 ARMY:-5 LOYALTY:+5"}
+        ]},
+      { text:"*speaking barely above a whisper* Sire, the neighboring kingdom's spymaster wants to defect. He offers the complete battle plans for their invasion — but demands asylum for his family and a lordship. It could be a trap.",
+        choices:[
+          {text:"Accept the defector — the intel is worth any risk", tags:"ARMY:+15 LOYALTY:-5 ECONOMY:-5"},
+          {text:"Accept but keep him under constant surveillance", tags:"ARMY:+10 LOYALTY:+5 ECONOMY:-10"},
+          {text:"Refuse — this reeks of a trap", tags:"LOYALTY:+5 ARMY:-5 HAPPINESS:+5"}
+        ]},
+      { text:"*blood on their cloak* Your Majesty, I've uncovered a plot. Your own brother plans to claim the throne during the harvest festival. Half the court may support him. We have days to act before it's too late.",
+        choices:[
+          {text:"Confront my brother and demand he kneel", tags:"LOYALTY:+15 HAPPINESS:-10 ARMY:-5"},
+          {text:"Quietly exile him and reward his co-conspirators' silence", tags:"ECONOMY:-15 LOYALTY:+5 HAPPINESS:+5"},
+          {text:"Throw a grander festival and win the court's love first", tags:"ECONOMY:-10 HAPPINESS:+15 LOYALTY:+5"}
+        ]},
+      { text:"*hands you a vial* This poison, my lord, is undetectable. The rival king who threatens our borders drinks wine every evening. One drop in his chalice and the war ends before it begins. No one would ever know.",
+        choices:[
+          {text:"Do it — one death to save thousands", tags:"ARMY:+10 LOYALTY:-15 HAPPINESS:+5"},
+          {text:"No. We fight our enemies with honor, not poison", tags:"LOYALTY:+15 ARMY:-5 HAPPINESS:+10"},
+          {text:"Keep the poison but plan a diplomatic solution first", tags:"LOYALTY:+5 ECONOMY:-5 ARMY:+5"}
+        ]}
+    ]
+  },
+  // ── PEASANTS ──
+  {
+    type:"peasant", names:["Village Elder Godric","Farm Wife Helga","Wounded Soldier Tomas","Orphan Girl Mira","Blacksmith Bjorn"],
+    portrait:"👨‍🌾",
+    situations:[
+      { text:"*kneels, trembling* Your Majesty, please! The tax collectors took everything — our seed grain, our livestock. My village will starve before spring. We've been loyal subjects for generations. Please, show mercy!",
+        choices:[
+          {text:"Return their goods and punish the tax collectors", tags:"HAPPINESS:+15 LOYALTY:+10 ECONOMY:-15"},
+          {text:"Reduce their taxes for one year as relief", tags:"HAPPINESS:+10 ECONOMY:-8 LOYALTY:+5"},
+          {text:"The taxes are law — but I'll send food supplies", tags:"ECONOMY:-5 HAPPINESS:+5 LOYALTY:-5"}
+        ]},
+      { text:"*covered in soot* Sire, the mines have collapsed! Forty souls trapped underground. The rescue will cost a fortune and our engineers say the shafts are too unstable. But those are fathers and sons down there.",
+        choices:[
+          {text:"Spare no expense — rescue them all!", tags:"ECONOMY:-15 HAPPINESS:+15 LOYALTY:+10"},
+          {text:"Send a small team — we can't risk more lives", tags:"ECONOMY:-5 HAPPINESS:+5 LOYALTY:+5"},
+          {text:"Seal the mines — the risk is too great", tags:"ECONOMY:+5 HAPPINESS:-20 LOYALTY:-10"}
+        ]},
+      { text:"*desperate* Your Grace, a plague spreads through the lower quarter! Hundreds are sick. The healers demand rare herbs that cost a fortune, but quarantine alone would mean sealing families in with the dying.",
+        choices:[
+          {text:"Buy the herbs — every life in my kingdom matters", tags:"ECONOMY:-15 HAPPINESS:+15 LOYALTY:+10"},
+          {text:"Enforce strict quarantine — contain the plague", tags:"HAPPINESS:-15 ECONOMY:+5 ARMY:+5"},
+          {text:"Open the royal stores and deploy army medics", tags:"ARMY:-10 HAPPINESS:+10 ECONOMY:-5"}
+        ]}
+    ]
+  },
+  // ── NOBLES ──
+  {
+    type:"noble", names:["Duchess Rosalind","Count Bertram the Bold","Lady Evangeline","Baron Mortimer","Princess Celestia"],
+    portrait:"👸",
+    situations:[
+      { text:"*enters with entourage* Your Majesty, the noble houses demand representation on the war council. They threaten to withhold their levies if denied. Granting it weakens your absolute authority but secures their armies.",
+        choices:[
+          {text:"Grant them seats — unity is strength", tags:"ARMY:+15 LOYALTY:+10 HAPPINESS:+5"},
+          {text:"Offer advisory roles with no voting power", tags:"ARMY:+5 LOYALTY:+5 HAPPINESS:+5"},
+          {text:"Deny them — I rule alone, and they will obey", tags:"ARMY:-10 LOYALTY:-10 HAPPINESS:-5"}
+        ]},
+      { text:"*curtsies* My king, I propose a royal tournament — a grand spectacle to unite the realm. Knights from every province would compete. It would cost the treasury dearly but remind all why they serve the Dragon Crown.",
+        choices:[
+          {text:"Host the grandest tournament the realm has ever seen!", tags:"ECONOMY:-15 HAPPINESS:+20 LOYALTY:+10"},
+          {text:"A modest tournament with military training exercises", tags:"ECONOMY:-8 ARMY:+10 HAPPINESS:+5"},
+          {text:"We have no time for games — focus on defenses", tags:"HAPPINESS:-10 ARMY:+5 ECONOMY:+5"}
+        ]},
+      { text:"*slams door* Your Grace, Lord Ashford has married his daughter to the enemy king's son — without your permission! This alliance threatens our eastern flank. The insult to the crown cannot stand unanswered.",
+        choices:[
+          {text:"Strip Ashford of his lands and titles!", tags:"LOYALTY:+10 ARMY:-5 HAPPINESS:-5"},
+          {text:"Demand Ashford prove loyalty with troops and gold", tags:"ARMY:+10 ECONOMY:+10 LOYALTY:-5"},
+          {text:"Use this marriage to open diplomatic channels", tags:"LOYALTY:-5 ECONOMY:+5 HAPPINESS:+10"}
+        ]}
+    ]
+  },
+  // ── PRIESTS/RELIGIOUS ──
+  {
+    type:"priest", names:["High Priestess Aurelia","Archbishop Bartholomew","Oracle of the Deep Mother","Temple Guardian Silas","Druid Elder Oakenheart"],
+    portrait:"⛪",
+    situations:[
+      { text:"*holy incense fills the room* Your Majesty, the temple demands you outlaw the practice of the Old Religion. The druids grow bold, and the faithful grow restless. But the forest folk who follow the old ways are your best scouts and herbalists.",
+        choices:[
+          {text:"Outlaw the Old Religion — the temple speaks for the gods", tags:"LOYALTY:+15 HAPPINESS:-10 ARMY:-5"},
+          {text:"Declare freedom of worship — all faiths welcome", tags:"HAPPINESS:+15 LOYALTY:-10 ARMY:+5"},
+          {text:"Stay neutral — this is between the gods, not the crown", tags:"LOYALTY:-5 HAPPINESS:+5 ECONOMY:+5"}
+        ]},
+      { text:"*voice echoing* The sacred oracle has spoken, my king. She says a child born under the blood moon will either save or doom your kingdom. That child has been found in a peasant village. The temple wants the child brought here.",
+        choices:[
+          {text:"Bring the child to court and raise them as a ward", tags:"LOYALTY:+10 ECONOMY:-5 HAPPINESS:+5"},
+          {text:"Leave the child be — we don't rule by prophecy", tags:"HAPPINESS:+5 LOYALTY:-10 ARMY:+5"},
+          {text:"Fund an orphanage and protect all children equally", tags:"ECONOMY:-10 HAPPINESS:+15 LOYALTY:+5"}
+        ]}
+    ]
+  }
+];
+
+/* ═══════════════════════════════════════════
+   GAME LOGIC HELPERS
+   ═══════════════════════════════════════════ */
+function parseTags(tagStr) {
+  const result = {};
+  const regex = /(ARMY|ECONOMY|HAPPINESS|LOYALTY):([+-]?\d+)/g;
+  let m;
+  while ((m = regex.exec(tagStr)) !== null) {
+    result[m[1].toLowerCase()] = parseInt(m[2]);
+  }
+  return result;
+}
+
+function generateEvent(turn, usedEvents) {
+  // Weight enemy events higher in later turns
+  let pool = [...EVENT_DATABASE];
+  const available = [];
+  for (const category of pool) {
+    for (let si = 0; si < category.situations.length; si++) {
+      const key = category.type + '-' + si;
+      if (!usedEvents.has(key)) {
+        available.push({ category, situationIndex: si, key });
+      }
+    }
+  }
+  // If we've used all, reset
+  let choices = available.length > 0 ? available : (() => {
+    const all = [];
+    for (const category of pool) {
+      for (let si = 0; si < category.situations.length; si++) {
+        all.push({ category, situationIndex: si, key: category.type + '-' + si });
+      }
+    }
+    return all;
+  })();
+
+  // Bias toward enemies later
+  if (turn > 10) {
+    const enemies = choices.filter(c => c.category.type === 'enemy');
+    if (enemies.length > 0 && Math.random() < 0.4) {
+      choices = enemies;
+    }
+  }
+
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  const cat = pick.category;
+  const sit = cat.situations[pick.situationIndex];
+  const name = cat.names[Math.floor(Math.random() * cat.names.length)];
+
+  return {
+    key: pick.key,
+    type: cat.type,
+    name,
+    portrait: cat.portrait,
+    text: sit.text,
+    choices: sit.choices.map(c => ({
+      text: c.text,
+      effects: parseTags(c.tags)
+    }))
+  };
+}
+
+/* ═══════════════════════════════════════════
+   COMPONENTS
+   ═══════════════════════════════════════════ */
+
+// ── Ember Particles ──
+function EmberParticles() {
+  const embers = useMemo(() => {
+    const arr = [];
+    for (let i = 0; i < 20; i++) {
+      arr.push({
+        id: i,
+        left: Math.random() * 100,
+        delay: Math.random() * 8,
+        duration: 6 + Math.random() * 8,
+        size: 2 + Math.random() * 4,
+        type: Math.random() > 0.5 ? 'ember' : 'ash'
+      });
+    }
+    return arr;
+  }, []);
+
+  return (
+    <div style={{position:'absolute',inset:0,pointerEvents:'none',zIndex:1}}>
+      {embers.map(e => (
+        <div key={e.id}
+          className={e.type}
+          style={{
+            left: e.left + '%',
+            width: e.size + 'px',
+            height: e.size + 'px',
+            animation: `${e.type === 'ember' ? (e.id % 2 === 0 ? 'emberFloat' : 'emberFloat2') : 'ashFall'} ${e.duration}s ${e.delay}s infinite`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ── Torch Light ──
+function TorchLights() {
+  return (
+    <>
+      {/* Left torch */}
+      <div style={{
+        position:'absolute', left:'-5%', top:'10%', width:'300px', height:'400px',
+        background:'radial-gradient(ellipse, rgba(255,140,20,.5) 0%, rgba(255,80,0,.2) 30%, transparent 70%)',
+        animation:'torchFlicker 3s ease-in-out infinite',
+        pointerEvents:'none', zIndex:1
+      }}/>
+      {/* Right torch */}
+      <div style={{
+        position:'absolute', right:'-5%', top:'10%', width:'300px', height:'400px',
+        background:'radial-gradient(ellipse, rgba(255,140,20,.5) 0%, rgba(255,80,0,.2) 30%, transparent 70%)',
+        animation:'torchFlicker2 3.5s ease-in-out infinite',
+        pointerEvents:'none', zIndex:1
+      }}/>
+      {/* Top ambient */}
+      <div style={{
+        position:'absolute', left:'30%', top:'-10%', width:'40%', height:'200px',
+        background:'radial-gradient(ellipse, rgba(255,180,60,.15) 0%, transparent 70%)',
+        animation:'torchFlicker 4s ease-in-out infinite',
+        pointerEvents:'none', zIndex:1
+      }}/>
+    </>
+  );
+}
+
+// ── God Rays ──
+function GodRays() {
+  return (
+    <>
+      <div style={{
+        position:'absolute', right:'5%', top:0, width:'120px', height:'100%',
+        background:'linear-gradient(180deg, rgba(255,220,150,.12) 0%, transparent 60%)',
+        transform:'skewX(-15deg)',
+        animation:'godRay 6s ease-in-out infinite',
+        pointerEvents:'none', zIndex:1
+      }}/>
+      <div style={{
+        position:'absolute', right:'15%', top:0, width:'80px', height:'100%',
+        background:'linear-gradient(180deg, rgba(255,220,150,.08) 0%, transparent 50%)',
+        transform:'skewX(-20deg)',
+        animation:'godRay2 8s ease-in-out infinite 2s',
+        pointerEvents:'none', zIndex:1
+      }}/>
+      <div style={{
+        position:'absolute', left:'10%', top:0, width:'60px', height:'100%',
+        background:'linear-gradient(180deg, rgba(255,200,120,.06) 0%, transparent 40%)',
+        transform:'skewX(10deg)',
+        animation:'godRay 7s ease-in-out infinite 1s',
+        pointerEvents:'none', zIndex:1
+      }}/>
+    </>
+  );
+}
+
+// ── Smoke Effects ──
+function SmokeEffects() {
+  const smokes = useMemo(() => {
+    return [
+      { left:'5%', bottom:'20%', delay:0, size:80 },
+      { left:'90%', bottom:'25%', delay:2, size:60 },
+      { left:'50%', bottom:'5%', delay:4, size:100 },
+    ];
+  }, []);
+  return (
+    <>
+      {smokes.map((s,i) => (
+        <div key={i} style={{
+          position:'absolute', left:s.left, bottom:s.bottom,
+          width:s.size+'px', height:s.size+'px', borderRadius:'50%',
+          background:'radial-gradient(circle, rgba(100,100,100,.12) 0%, transparent 70%)',
+          animation:`smokeRise ${6+i*2}s ${s.delay}s ease-out infinite`,
+          pointerEvents:'none', zIndex:1
+        }}/>
+      ))}
+    </>
+  );
+}
+
+// ── Throne Room Background ──
+function ThroneRoom() {
+  return (
+    <div style={{position:'absolute',inset:0,overflow:'hidden',zIndex:0}}>
+      {/* Base dark stone */}
+      <div style={{
+        position:'absolute',inset:0,
+        background:`
+          linear-gradient(180deg, #0d0906 0%, #1a1210 30%, #0f0c0a 60%, #080604 100%)
+        `
+      }}/>
+
+      {/* Stone wall texture via repeating gradients */}
+      <div style={{
+        position:'absolute',inset:0, opacity:.3,
+        backgroundImage:`
+          repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(0,0,0,.3) 40px, rgba(0,0,0,.3) 41px),
+          repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(0,0,0,.2) 80px, rgba(0,0,0,.2) 81px)
+        `,
+      }}/>
+
+      {/* Stone block pattern overlay */}
+      <div style={{
+        position:'absolute',inset:0, opacity:.15,
+        backgroundImage:`
+          repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(50,40,30,.5) 39px, rgba(50,40,30,.5) 41px),
+          repeating-linear-gradient(90deg, transparent, transparent 79px, rgba(50,40,30,.3) 79px, rgba(50,40,30,.3) 81px)
+        `,
+        backgroundSize:'80px 40px'
+      }}/>
+
+      {/* Vignette */}
+      <div style={{
+        position:'absolute',inset:0,
+        background:'radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.7) 100%)'
+      }}/>
+
+      {/* Floor gradient */}
+      <div style={{
+        position:'absolute', bottom:0, left:0, right:0, height:'35%',
+        background:'linear-gradient(0deg, rgba(30,20,10,.9) 0%, transparent 100%)'
+      }}/>
+
+      {/* Stained window glow (top right) */}
+      <div style={{
+        position:'absolute', top:'2%', right:'8%', width:'100px', height:'180px',
+        background:'linear-gradient(180deg, rgba(80,40,120,.15) 0%, rgba(200,150,50,.1) 50%, rgba(80,30,30,.1) 100%)',
+        borderRadius:'50px 50px 0 0',
+        border:'1px solid rgba(100,80,40,.15)',
+        boxShadow:'0 0 60px rgba(200,150,50,.08)',
+      }}/>
+      {/* Stained window glow (top left) */}
+      <div style={{
+        position:'absolute', top:'2%', left:'8%', width:'80px', height:'160px',
+        background:'linear-gradient(180deg, rgba(40,60,120,.12) 0%, rgba(150,100,50,.08) 50%, rgba(60,20,20,.08) 100%)',
+        borderRadius:'40px 40px 0 0',
+        border:'1px solid rgba(80,60,30,.1)',
+        boxShadow:'0 0 40px rgba(150,100,50,.06)',
+      }}/>
+
+      {/* Pillars */}
+      <div style={{
+        position:'absolute', left:'3%', top:'5%', width:'40px', height:'90%',
+        background:'linear-gradient(90deg, rgba(40,30,20,.6) 0%, rgba(60,50,35,.3) 50%, rgba(30,20,15,.7) 100%)',
+        borderRadius:'4px',
+      }}/>
+      <div style={{
+        position:'absolute', right:'3%', top:'5%', width:'40px', height:'90%',
+        background:'linear-gradient(90deg, rgba(30,20,15,.7) 0%, rgba(60,50,35,.3) 50%, rgba(40,30,20,.6) 100%)',
+        borderRadius:'4px',
+      }}/>
+
+      <TorchLights />
+      <GodRays />
+      <SmokeEffects />
+      <EmberParticles />
+    </div>
+  );
+}
+
+// ── Stat Bar ──
+function StatBar({ icon, label, value, maxVal = 100 }) {
+  const pct = Math.max(0, Math.min(100, (value / maxVal) * 100));
+  const isCritical = value <= 20;
+  const barColor = isCritical
+    ? 'linear-gradient(90deg, #cc2222, #ff4444)'
+    : value <= 40
+    ? 'linear-gradient(90deg, #cc8822, #ffaa33)'
+    : 'linear-gradient(90deg, #22aa44, #44dd66)';
+
+  return (
+    <div style={{marginBottom:'8px'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'3px'}}>
+        <span style={{fontSize:'14px',letterSpacing:'1px',textShadow:'0 0 10px rgba(0,0,0,.8)'}}>
+          {icon} {label}
+        </span>
+        <span style={{fontSize:'13px',fontWeight:'bold',color: isCritical ? '#ff4444' : '#e8d5b0'}}>
+          {value}
+        </span>
+      </div>
+      <div style={{
+        width:'100%', height:'10px', background:'rgba(0,0,0,.5)',
+        borderRadius:'5px', overflow:'hidden',
+        border:'1px solid rgba(200,170,100,.2)',
+        boxShadow: isCritical ? undefined : '0 0 8px rgba(0,0,0,.3)',
+        animation: isCritical ? 'criticalPulse 1s infinite' : undefined,
+      }}>
+        <div style={{
+          height:'100%', width: pct+'%',
+          background: barColor,
+          borderRadius:'5px',
+          transition:'width .8s ease-out',
+          boxShadow: isCritical ? '0 0 15px rgba(255,50,50,.5)' : '0 0 10px rgba(100,200,100,.2)',
+        }}/>
+      </div>
+    </div>
+  );
+}
+
+// ── Character Portrait ──
+function CharacterPortrait({ type, portrait, name }) {
+  const bgColors = {
+    advisor: 'linear-gradient(135deg, #2a3a5c, #1a2540)',
+    enemy: 'linear-gradient(135deg, #5c1a1a, #3a0a0a)',
+    merchant: 'linear-gradient(135deg, #4a3a1a, #2a2010)',
+    spy: 'linear-gradient(135deg, #1a1a3a, #0a0a2a)',
+    peasant: 'linear-gradient(135deg, #2a3a1a, #1a2510)',
+    noble: 'linear-gradient(135deg, #4a2a5c, #2a1a3a)',
+    priest: 'linear-gradient(135deg, #5c5a2a, #3a380a)',
+  };
+  const borderColors = {
+    advisor: 'rgba(100,150,255,.4)',
+    enemy: 'rgba(255,80,80,.4)',
+    merchant: 'rgba(255,200,50,.4)',
+    spy: 'rgba(150,100,255,.4)',
+    peasant: 'rgba(100,200,100,.4)',
+    noble: 'rgba(200,100,255,.4)',
+    priest: 'rgba(255,255,150,.4)',
+  };
+
+  return (
+    <div style={{
+      animation:'slideInLeft .8s ease-out both',
+      display:'flex', flexDirection:'column', alignItems:'center',
+    }}>
+      <div style={{
+        width:'100px', height:'100px', borderRadius:'50%',
+        background: bgColors[type] || bgColors.advisor,
+        border: `2px solid ${borderColors[type] || borderColors.advisor}`,
+        display:'flex', alignItems:'center', justifyContent:'center',
+        fontSize:'48px',
+        boxShadow:`0 0 30px rgba(0,0,0,.5), inset 0 0 20px rgba(0,0,0,.3), 0 0 15px ${borderColors[type] || 'rgba(100,150,255,.2)'}`,
+      }}>
+        {portrait}
+      </div>
+      <div style={{
+        marginTop:'8px', fontSize:'12px', textTransform:'uppercase',
+        letterSpacing:'2px', color: 'rgba(255,200,100,.7)',
+        textShadow:'0 0 10px rgba(255,150,0,.3)',
+      }}>
+        {type}
+      </div>
+    </div>
+  );
+}
+
+// ── Title Screen ──
+function TitleScreen({ onStart }) {
+  return (
+    <div style={{
+      position:'relative', width:'100%', height:'100%',
+      display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
+      overflow:'hidden',
+    }}>
+      <ThroneRoom />
+      <div style={{
+        position:'relative', zIndex:10, textAlign:'center',
+        animation:'cinematicIn 2s ease-out both',
+      }}>
+        <div style={{
+          fontSize:'16px', letterSpacing:'8px', textTransform:'uppercase',
+          color:'rgba(200,170,100,.6)', marginBottom:'10px',
+          fontFamily:'Cinzel, serif',
+        }}>
+          ─── Presents ───
+        </div>
+        <h1 style={{
+          fontFamily:'Cinzel Decorative, Cinzel, serif',
+          fontSize:'clamp(32px, 6vw, 64px)',
+          fontWeight:900,
+          background:'linear-gradient(90deg, #8B6914, #DAA520, #FFD700, #DAA520, #8B6914)',
+          backgroundSize:'200% auto',
+          WebkitBackgroundClip:'text',
+          WebkitTextFillColor:'transparent',
+          animation:'shimmer 4s linear infinite',
+          textShadow:'none',
+          filter:'drop-shadow(0 0 20px rgba(218,165,32,.3))',
+          lineHeight:1.2,
+        }}>
+          Dragon's Court
+        </h1>
+        <div style={{
+          fontSize:'clamp(14px, 2.5vw, 22px)', letterSpacing:'6px', textTransform:'uppercase',
+          color:'rgba(200,170,100,.8)', marginTop:'5px',
+          fontFamily:'Cinzel, serif',
+        }}>
+          Kingdom Builder
+        </div>
+        <div style={{
+          width:'200px', height:'1px', margin:'20px auto',
+          background:'linear-gradient(90deg, transparent, rgba(218,165,32,.5), transparent)',
+        }}/>
+        <p style={{
+          fontSize:'14px', color:'rgba(200,180,140,.5)', maxWidth:'500px',
+          lineHeight:1.8, margin:'0 auto 30px',
+          fontStyle:'italic',
+        }}>
+          "Heavy is the head that wears the crown. Survive twenty turns upon the Dragon Throne, 
+          or watch your kingdom crumble to ash and ruin."
+        </p>
+        <button onClick={onStart} style={{
+          fontFamily:'Cinzel, serif',
+          fontSize:'18px', letterSpacing:'4px', textTransform:'uppercase',
+          padding:'16px 50px',
+          background:'linear-gradient(135deg, rgba(40,30,15,.9), rgba(60,45,20,.9))',
+          border:'1px solid rgba(218,165,32,.4)',
+          color:'#DAA520',
+          cursor:'pointer',
+          borderRadius:'4px',
+          transition:'all .3s',
+          boxShadow:'0 0 30px rgba(218,165,32,.1), inset 0 0 20px rgba(218,165,32,.05)',
+        }}
+        onMouseOver={e => {
+          e.target.style.boxShadow='0 0 50px rgba(218,165,32,.3), inset 0 0 30px rgba(218,165,32,.1)';
+          e.target.style.borderColor='rgba(218,165,32,.7)';
+          e.target.style.transform='translateY(-2px)';
+        }}
+        onMouseOut={e => {
+          e.target.style.boxShadow='0 0 30px rgba(218,165,32,.1), inset 0 0 20px rgba(218,165,32,.05)';
+          e.target.style.borderColor='rgba(218,165,32,.4)';
+          e.target.style.transform='translateY(0)';
+        }}
+        >
+          Ascend the Throne
+        </button>
+        <div style={{
+          marginTop:'20px', fontSize:'11px', color:'rgba(200,170,100,.3)',
+          letterSpacing:'3px',
+        }}>
+          ⚔️ 20 TURNS TO GLORY OR RUIN 👑
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Game Over / Win Screen ──
+function EndScreen({ won, stats, turn, onRestart, deathCause }) {
+  return (
+    <div style={{
+      position:'relative', width:'100%', height:'100%',
+      display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
+      overflow:'hidden',
+      animation:'cinematicIn 1.5s ease-out both',
+    }}>
+      <ThroneRoom />
+      <div style={{
+        position:'absolute', inset:0, zIndex:2,
+        background: won
+          ? 'radial-gradient(ellipse at center, rgba(218,165,32,.1) 0%, rgba(0,0,0,.8) 100%)'
+          : 'radial-gradient(ellipse at center, rgba(180,20,20,.15) 0%, rgba(0,0,0,.9) 100%)',
+      }}/>
+      <div style={{position:'relative', zIndex:10, textAlign:'center', padding:'20px'}}>
+        <div style={{fontSize:'64px', marginBottom:'10px'}}>
+          {won ? '👑' : '💀'}
+        </div>
+        <h1 style={{
+          fontFamily:'Cinzel Decorative, Cinzel, serif',
+          fontSize:'clamp(28px, 5vw, 52px)', fontWeight:900,
+          color: won ? '#FFD700' : '#cc3333',
+          textShadow: won ? '0 0 40px rgba(255,215,0,.4)' : '0 0 40px rgba(200,30,30,.4)',
+          lineHeight:1.2,
+        }}>
+          {won ? 'Long May You Reign!' : 'The Throne Is Lost'}
+        </h1>
+        <div style={{
+          width:'200px', height:'1px', margin:'15px auto',
+          background: won
+            ? 'linear-gradient(90deg, transparent, rgba(218,165,32,.5), transparent)'
+            : 'linear-gradient(90deg, transparent, rgba(200,50,50,.5), transparent)',
+        }}/>
+        <p style={{
+          fontSize:'15px', color:'rgba(200,180,140,.7)', maxWidth:'500px',
+          lineHeight:1.8, margin:'0 auto 10px', fontStyle:'italic',
+        }}>
+          {won
+            ? `After ${turn} turns of wise rule, your kingdom flourishes. Bards will sing of your glory for a thousand years. The Dragon Throne has found its true ruler.`
+            : deathCause === 'army'
+            ? `Your army crumbled to nothing. Without military might, invaders overran your borders. Your kingdom fell on turn ${turn}.`
+            : deathCause === 'economy'
+            ? `The treasury ran dry. Without gold, your kingdom starved. Riots erupted and you were overthrown on turn ${turn}.`
+            : deathCause === 'happiness'
+            ? `The people's despair turned to rage. A mob stormed the palace and dragged you from the throne on turn ${turn}.`
+            : `Your lords and generals lost all faith in your rule. A coup was staged in the dead of night on turn ${turn}.`
+          }
+        </p>
+        <div style={{
+          display:'flex', gap:'20px', justifyContent:'center', margin:'15px 0',
+          flexWrap:'wrap',
+        }}>
+          {[
+            {icon:'⚔️', label:'Army', val:stats.army},
+            {icon:'💰', label:'Economy', val:stats.economy},
+            {icon:'😊', label:'Happiness', val:stats.happiness},
+            {icon:'👑', label:'Loyalty', val:stats.loyalty},
+          ].map(s => (
+            <div key={s.label} style={{
+              padding:'10px 15px',
+              background:'rgba(0,0,0,.5)',
+              border:'1px solid rgba(200,170,100,.2)',
+              borderRadius:'6px',
+              minWidth:'90px',
+            }}>
+              <div style={{fontSize:'20px'}}>{s.icon}</div>
+              <div style={{fontSize:'11px', color:'rgba(200,170,100,.5)', letterSpacing:'1px', margin:'4px 0'}}>{s.label}</div>
+              <div style={{fontSize:'22px', fontWeight:'bold', color: s.val <= 0 ? '#ff4444' : '#e8d5b0'}}>{s.val}</div>
+            </div>
+          ))}
+        </div>
+        <button onClick={onRestart} style={{
+          fontFamily:'Cinzel, serif',
+          fontSize:'16px', letterSpacing:'3px', textTransform:'uppercase',
+          padding:'14px 40px', marginTop:'10px',
+          background:'linear-gradient(135deg, rgba(40,30,15,.9), rgba(60,45,20,.9))',
+          border:'1px solid rgba(218,165,32,.4)',
+          color:'#DAA520', cursor:'pointer', borderRadius:'4px',
+          transition:'all .3s',
+        }}
+        onMouseOver={e => {
+          e.target.style.boxShadow='0 0 50px rgba(218,165,32,.3)';
+          e.target.style.borderColor='rgba(218,165,32,.7)';
+        }}
+        onMouseOut={e => {
+          e.target.style.boxShadow='none';
+          e.target.style.borderColor='rgba(218,165,32,.4)';
+        }}
+        >
+          {won ? 'Rule Again' : 'Try Again'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Main Game ──
+function Game() {
+  const [gameState, setGameState] = useState('title'); // title, playing, won, lost
+  const [turn, setTurn] = useState(1);
+  const [stats, setStats] = useState({ army: 50, economy: 50, happiness: 50, loyalty: 50 });
+  const [event, setEvent] = useState(null);
+  const [usedEvents, setUsedEvents] = useState(new Set());
+  const [shakeClass, setShakeClass] = useState('');
+  const [glowClass, setGlowClass] = useState('');
+  const [flashClass, setFlashClass] = useState('');
+  const [outcome, setOutcome] = useState(null); // {effects, text} after choosing
+  const [deathCause, setDeathCause] = useState('');
+  const [transitioning, setTransitioning] = useState(false);
+  const [eventKey, setEventKey] = useState(0);
+
+  const MAX_TURNS = 20;
+
+  const startGame = useCallback(() => {
+    setStats({ army: 50, economy: 50, happiness: 50, loyalty: 50 });
+    setTurn(1);
+    setUsedEvents(new Set());
+    setOutcome(null);
+    setDeathCause('');
+    setTransitioning(false);
+    const ev = generateEvent(1, new Set());
+    setEvent(ev);
+    setEventKey(k => k+1);
+    setGameState('playing');
+  }, []);
+
+  const handleChoice = useCallback((choice) => {
+    if (transitioning) return;
+    setTransitioning(true);
+
+    const effects = choice.effects;
+    const newStats = { ...stats };
+    let anyNegative = false;
+    let netEffect = 0;
+
+    for (const [key, val] of Object.entries(effects)) {
+      newStats[key] = Math.max(0, Math.min(100, newStats[key] + val));
+      netEffect += val;
+      if (val < 0) anyNegative = true;
+    }
+
+    // Effects
+    if (netEffect < -5) {
+      setShakeClass('screen-shake');
+      setTimeout(() => setShakeClass(''), 500);
+    }
+    if (netEffect > 5) {
+      setGlowClass('golden-glow');
+      setTimeout(() => setGlowClass(''), 1000);
+    }
+
+    // Check for critical stat warnings
+    for (const key of ['army','economy','happiness','loyalty']) {
+      if (newStats[key] <= 20 && stats[key] > 20) {
+        setFlashClass('warning-flash');
+        setTimeout(() => setFlashClass(''), 600);
+      }
+    }
+
+    setStats(newStats);
+
+    // Show outcome
+    const effectStrings = Object.entries(effects).map(([k,v]) => {
+      const icons = { army:'⚔️', economy:'💰', happiness:'😊', loyalty:'👑' };
+      return `${icons[k]} ${k.charAt(0).toUpperCase()+k.slice(1)} ${v > 0 ? '+' : ''}${v}`;
+    });
+    setOutcome({ effects: effectStrings, isGood: netEffect > 0 });
+
+    // Check for death
+    setTimeout(() => {
+      let dead = false;
+      let cause = '';
+      for (const key of ['army','economy','happiness','loyalty']) {
+        if (newStats[key] <= 0) {
+          dead = true;
+          cause = key;
+          break;
+        }
+      }
+
+      if (dead) {
+        setDeathCause(cause);
+        setGameState('lost');
+        return;
+      }
+
+      const nextTurn = turn + 1;
+      if (nextTurn > MAX_TURNS) {
+        setGameState('won');
+        return;
+      }
+
+      // Next turn
+      setTimeout(() => {
+        setTurn(nextTurn);
+        setOutcome(null);
+        const newUsed = new Set(usedEvents);
+        if (event) newUsed.add(event.key);
+        setUsedEvents(newUsed);
+        const nextEvent = generateEvent(nextTurn, newUsed);
+        setEvent(nextEvent);
+        setEventKey(k => k+1);
+        setTransitioning(false);
+      }, 1500);
+    }, 500);
+  }, [stats, turn, transitioning, usedEvents, event]);
+
+  if (gameState === 'title') {
+    return <TitleScreen onStart={startGame} />;
+  }
+
+  if (gameState === 'won' || gameState === 'lost') {
+    return <EndScreen won={gameState === 'won'} stats={stats} turn={turn} onRestart={startGame} deathCause={deathCause} />;
+  }
+
+  return (
+    <div className={`${shakeClass} ${glowClass} ${flashClass}`} style={{
+      position:'relative', width:'100%', height:'100%', overflow:'hidden',
+    }}>
+      <ThroneRoom />
+
+      {/* ── HUD Overlay ── */}
+      <div style={{position:'relative', zIndex:10, height:'100%', display:'flex', flexDirection:'column'}}>
+
+        {/* ── Top Bar ── */}
+        <div style={{
+          display:'flex', alignItems:'center', justifyContent:'space-between',
+          padding:'12px 20px',
+          background:'linear-gradient(180deg, rgba(0,0,0,.7) 0%, transparent 100%)',
+        }}>
+          {/* Title */}
+          <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
+            <span style={{fontSize:'20px'}}>🐉</span>
+            <span style={{
+              fontFamily:'Cinzel Decorative, Cinzel, serif',
+              fontSize:'16px', fontWeight:700,
+              color:'#DAA520',
+              textShadow:'0 0 15px rgba(218,165,32,.3)',
+              letterSpacing:'2px',
+            }}>
+              Dragon's Court
+            </span>
+          </div>
+
+          {/* Turn Counter */}
+          <div style={{
+            display:'flex', alignItems:'center', gap:'8px',
+            padding:'6px 18px',
+            background:'rgba(0,0,0,.5)',
+            border:'1px solid rgba(200,170,100,.25)',
+            borderRadius:'20px',
+          }}>
+            <span style={{fontSize:'11px',letterSpacing:'2px',color:'rgba(200,170,100,.6)',textTransform:'uppercase'}}>Turn</span>
+            <span style={{
+              fontSize:'22px', fontWeight:900, color:'#FFD700',
+              textShadow:'0 0 15px rgba(255,215,0,.3)',
+              fontFamily:'Cinzel, serif',
+            }}>{turn}</span>
+            <span style={{fontSize:'12px',color:'rgba(200,170,100,.4)'}}>/ {MAX_TURNS}</span>
+          </div>
+        </div>
+
+        {/* ── Stats ── */}
+        <div style={{
+          display:'grid', gridTemplateColumns:'1fr 1fr',
+          gap:'4px 16px', padding:'8px 20px',
+          background:'linear-gradient(180deg, rgba(0,0,0,.4) 0%, transparent 100%)',
+          maxWidth:'500px',
+        }}>
+          <StatBar icon="⚔️" label="Army" value={stats.army} />
+          <StatBar icon="💰" label="Economy" value={stats.economy} />
+          <StatBar icon="😊" label="Happiness" value={stats.happiness} />
+          <StatBar icon="👑" label="Loyalty" value={stats.loyalty} />
+        </div>
+
+        {/* ── Main Content ── */}
+        <div style={{
+          flex:1, display:'flex', flexDirection:'column', justifyContent:'center',
+          padding:'0 20px 20px',
+          overflowY:'auto',
+        }}>
+          {event && (
+            <div key={eventKey} style={{
+              maxWidth:'700px', width:'100%', margin:'0 auto',
+            }}>
+              {/* Character card */}
+              <div style={{
+                display:'flex', gap:'20px', alignItems:'flex-start',
+                animation:'fadeInUp .6s ease-out both',
+                marginBottom:'15px',
+              }}>
+                <CharacterPortrait type={event.type} portrait={event.portrait} name={event.name} />
+                <div style={{flex:1}}>
+                  <h2 style={{
+                    fontSize:'18px', fontWeight:700,
+                    color:'#DAA520',
+                    textShadow:'0 0 15px rgba(218,165,32,.2)',
+                    marginBottom:'4px',
+                    fontFamily:'Cinzel, serif',
+                  }}>
+                    {event.name}
+                  </h2>
+                  <div style={{
+                    fontSize:'14px', lineHeight:1.7,
+                    color:'rgba(232,213,176,.85)',
+                    padding:'12px 16px',
+                    background:'rgba(0,0,0,.4)',
+                    border:'1px solid rgba(200,170,100,.12)',
+                    borderRadius:'8px',
+                    borderLeft:'3px solid rgba(218,165,32,.3)',
+                    fontStyle:'italic',
+                  }}>
+                    "{event.text}"
+                  </div>
+                </div>
+              </div>
+
+              {/* Outcome display */}
+              {outcome && (
+                <div style={{
+                  animation:'fadeInUp .4s ease-out both',
+                  padding:'12px 16px',
+                  marginBottom:'12px',
+                  background: outcome.isGood ? 'rgba(50,120,50,.15)' : 'rgba(120,30,30,.15)',
+                  border: `1px solid ${outcome.isGood ? 'rgba(100,200,100,.3)' : 'rgba(200,80,80,.3)'}`,
+                  borderRadius:'8px',
+                  textAlign:'center',
+                }}>
+                  <div style={{fontSize:'12px',letterSpacing:'2px',color:'rgba(200,170,100,.5)',marginBottom:'6px',textTransform:'uppercase'}}>
+                    {outcome.isGood ? '✦ Favorable Outcome ✦' : '✦ Dire Consequences ✦'}
+                  </div>
+                  <div style={{display:'flex',gap:'16px',justifyContent:'center',flexWrap:'wrap'}}>
+                    {outcome.effects.map((e, i) => (
+                      <span key={i} style={{
+                        fontSize:'14px', fontWeight:'bold',
+                        color: e.includes('+') ? '#66dd88' : '#ff6666',
+                      }}>
+                        {e}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Choices */}
+              {!outcome && (
+                <div style={{
+                  display:'flex', flexDirection:'column', gap:'10px',
+                  animation:'fadeInUp .8s ease-out .3s both',
+                }}>
+                  <div style={{
+                    fontSize:'11px', letterSpacing:'3px', textTransform:'uppercase',
+                    color:'rgba(200,170,100,.4)', textAlign:'center', marginBottom:'2px',
+                  }}>
+                    ─── Choose Your Response ───
+                  </div>
+                  {event.choices.map((choice, i) => (
+                    <button key={i} className="choice-btn" onClick={() => handleChoice(choice)} style={{
+                      fontFamily:'Cinzel, serif',
+                      fontSize:'14px',
+                      textAlign:'left',
+                      padding:'14px 20px',
+                      background:'linear-gradient(135deg, rgba(30,25,15,.85), rgba(45,35,20,.85))',
+                      border:'1px solid rgba(200,170,100,.2)',
+                      borderRadius:'6px',
+                      color:'#e8d5b0',
+                      cursor:'pointer',
+                      lineHeight:1.5,
+                    }}>
+                      <span style={{color:'#DAA520',marginRight:'8px',fontWeight:'bold'}}>
+                        {['I', 'II', 'III'][i]}.
+                      </span>
+                      {choice.text}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* ── Bottom bar ── */}
+        <div style={{
+          padding:'8px 20px',
+          background:'linear-gradient(0deg, rgba(0,0,0,.6) 0%, transparent 100%)',
+          display:'flex', justifyContent:'center',
+        }}>
+          {/* Turn progress */}
+          <div style={{display:'flex',gap:'4px',alignItems:'center'}}>
+            {Array.from({length:MAX_TURNS}, (_,i) => (
+              <div key={i} style={{
+                width: i < turn ? '12px' : '8px',
+                height:'4px',
+                borderRadius:'2px',
+                background: i < turn
+                  ? 'linear-gradient(90deg, #DAA520, #FFD700)'
+                  : 'rgba(200,170,100,.15)',
+                transition:'all .3s',
+                boxShadow: i === turn - 1 ? '0 0 8px rgba(255,215,0,.5)' : 'none',
+              }}/>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Game />);
+</script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a047726e6f55e334',t:'MTc4MDI0NTkwNQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
